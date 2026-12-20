@@ -375,7 +375,7 @@ function initThree(){
     snow:['Người tuyết ⛄',['Ngoài trời có lạnh đến đâu, mình vẫn chúc bạn một trái tim thật ấm áp.','Chúc bạn mùa đông này nhẹ nhàng, an yên như bông tuyết đầu mùa.','Chúc bạn luôn mỉm cười thật tươi, vì nụ cười của bạn làm cả mùa đông ấm lên.','Chúc bạn có những bữa cơm ấm, giấc ngủ ngon và thật nhiều tiếng cười bên gia đình.','Chúc bạn giáng sinh an lành, năm mới thật nhiều niềm vui và thành công.','Gửi bạn một cái ôm thật chặt: mong bạn luôn được yêu thương và bình an.']]};
   const last={};
   function wish(k){const [t,a]=WISH[k];let i;do{i=Math.floor(Math.random()*a.length);}while(a.length>1&&i===last[k]);last[k]=i;
-    $('wishTitle').textContent=t+' gửi bạn';$('wishText').textContent=a[i];$('letterWrap').classList.add('on');}
+    $('wishTitle').textContent=(t+' gửi bạn').normalize('NFC');$('wishText').textContent=a[i].normalize('NFC');$('letterWrap').classList.add('on');}
   T={resetBox(){rx=0;ry=.6;vy=.002;}};
   function anim(now){requestAnimationFrame(anim);if(!$('s2').classList.contains('on'))return;
     const dt=Math.min((now-lt)/1000,.05);lt=now;
