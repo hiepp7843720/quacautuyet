@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Giáng Sinh An Lành</title>
+<meta name="claude:search" content="Trang chúc mừng Giáng sinh bằng tiếng Việt. Người xem chơi trò khủng long nhảy qua 10 cây xương rồng, bấm mở quà, xoay hộp quà 3D rồi bấm để mở ra cây thông, người tuyết, gấu bông và một lá thư lời chúc. Nền đêm đông có tuyết rơi, giống trò khủng long của Chrome.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--gold:#ffd166;--red:#d62839}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;height:100%;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#fff;background:radial-gradient(ellipse at top,#1d4066 0%,#0b1d3a 60%,#060f20 100%);overflow:hidden;user-select:none;-webkit-user-select:none}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:5}
+.stage{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center}
+.stage.on{display:flex}
+h1{font-size:clamp(20px,5vw,34px);margin:0 0 6px;color:var(--gold);text-shadow:0 2px 12px #000a}
+p.sub{margin:0 0 14px;opacity:.85;font-size:clamp(13px,3.4vw,16px)}
+.wrap{width:min(100%,820px);border-radius:16px;background:#10264a;border:3px solid #fff3;box-shadow:0 10px 40px #0008;overflow:hidden;touch-action:none}
+#game{display:block;width:100%;height:auto}
+#count{margin-top:12px;font-size:20px;font-weight:700}
+.btn{margin-top:14px;font:inherit;font-size:20px;font-weight:700;color:#fff;background:linear-gradient(#ef476f,var(--red));border:0;border-radius:999px;padding:14px 34px;cursor:pointer;box-shadow:0 6px 0 #8d1220,0 12px 24px #0006;animation:pulse 1.2s infinite}
+.btn:active{transform:translateY(3px)}
+.btn.small{font-size:15px;padding:10px 22px;animation:none;box-shadow:0 4px 0 #8d1220}
+.hidden{display:none!important}
+@keyframes pulse{50%{transform:scale(1.06)}}
+#three{position:absolute;inset:0;touch-action:none;cursor:grab}
+#three canvas{display:block;width:100%;height:100%}
+#hint{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:15px;opacity:.9;pointer-events:none;text-shadow:0 2px 8px #000}
+#title3{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:0;right:0;pointer-events:none}
+#letterWrap{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:#000a;padding:16px}
+#letterWrap.on{display:flex}
+.letter{max-width:460px;width:100%;max-height:88%;overflow:auto;color:#3b2a1a;background:repeating-linear-gradient(#fff8e6 0 31px,#ecdcb6 31px 32px);border-radius:6px;padding:26px 26px 20px;text-align:left;box-shadow:0 20px 60px #000b;border-top:8px solid var(--red);animation:rise .9s cubic-bezier(.2,1.2,.4,1)}
+.letter h2{margin:0 0 10px;font-family:Georgia,serif;color:var(--red);font-size:24px}
+.letter p{margin:0 0 12px;font-family:Georgia,serif;font-size:17px;line-height:32px}
+.letter .sign{text-align:right;font-style:italic}
+.row{display:flex;gap:10px;justify-content:center;margin-top:8px}
+@keyframes rise{from{transform:translateY(80px) scale(.7) rotate(-4deg);opacity:0}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<section id="s1" class="stage on">
+  <h1>🎄 Thử thách khủng long 🦖</h1>
+  <p class="sub" id="subTxt">Nhảy qua 10 cây thông để nhận quà! (Nhấn Space / mũi tên lên hoặc chạm màn hình để nhảy)</p>
+  <div class="wrap" id="gw"><canvas id="game" width="600" height="160"></canvas></div>
+  <div id="count">Cây thông đã vượt: 0 / 10</div>
+  <button id="openBtn" class="btn hidden">🎁 Mở quà</button>
+</section>
+
+<section id="s2" class="stage">
+  <div id="three"></div>
+  <div id="title3"><h1 id="t3">Quả cầu tuyết ❄️</h1></div>
+  <div id="hint">Đang tải quả cầu tuyết…</div>
+</section>
+
+<div id="letterWrap">
+  <div>
+    <div class="letter">
+      <h2 id="wishTitle">Merry Christmas! 🎄</h2>
+      <p id="wishText"></p>
+      <p class="sign">Giáng sinh an lành &amp; Năm mới hạnh phúc! ❤️<br>— Người gửi quà</p>
+    </div>
+    <div class="row"><button class="btn small" id="again">🔁 Chơi lại</button><button class="btn small" id="viewBox">✖ Đóng</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>const GLB_URL={gift:'models/gift.glb?v=2',globe:'models/globe.glb?v=2',tree:'models/tree.glb?v=2'};
+// Tải trước các mô hình song song ngay khi mở trang (trong lúc người chơi còn chơi khủng long)
+const BUF={};
+function prefetch(n){return BUF[n]||(BUF[n]=fetch(GLB_URL[n]).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status+' khi tải '+GLB_URL[n]);return r.arrayBuffer();}));}
+['globe','tree','gift'].forEach(n=>prefetch(n).catch(()=>{}));</script>
+<script>
+/* ---------- Tuyết rơi ---------- */
+(function(){
+  const c=document.getElementById('snow'),x=c.getContext('2d');let w,h,f=[];
+  function rs(){w=c.width=innerWidth;h=c.height=innerHeight;}rs();addEventListener('resize',rs);
+  for(let i=0;i<90;i++)f.push({x:Math.random()*2000,y:Math.random()*1200,r:1+Math.random()*3,s:.4+Math.random()*1.2,d:Math.random()*6});
+  (function tick(){x.clearRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.85)';
+    for(const p of f){p.y+=p.s;p.d+=.02;p.x+=Math.sin(p.d)*.5;if(p.y>h){p.y=-5;p.x=Math.random()*w}
+      x.beginPath();x.arc(p.x%w,p.y,p.r,0,7);x.fill();}
+    requestAnimationFrame(tick);})();
+})();
+
+/* ---------- Giai đoạn 1: Khủng long (phong cách Chrome Dino) ---------- */
+const cv=document.getElementById('game'),cx=cv.getContext('2d');
+const W=600,H=160,G=140,TARGET=15,   /* SỐ CÂY THÔNG PHẢI NHẢY QUA: đổi con số này là xong */INK='#f4f6ff',DX=50;
+const $=id=>document.getElementById(id);
+const setHint=t=>{const h=$('hint');if(h)h.textContent=t;};
+const BODY=[
+".........##########",
+".........############",
+".........###.########",
+".........############",
+".........############",
+".........############",
+".........#######",
+".........#######",
+".........########",
+"#.......########",
+"#......#########",
+"##.....#########..#",
+"##....##########..##",
+"###..###########",
+".#############",
+"..############",
+"...###########",
+"....#########",
+".....#######"];
+let dino,cacti,passed,speed,running=true,hitT=0,tick=0,bumps=[],clouds=[{x:90,y:35},{x:330,y:55},{x:540,y:28}];
+const stars=Array.from({length:38},()=>({x:Math.random()*W,y:Math.random()*90,s:Math.random()<.2?2:1,p:Math.random()*6})),
+  flakes=Array.from({length:42},()=>({x:Math.random()*W,y:Math.random()*H,v:.4+Math.random()*.9,s:Math.random()<.3?3:2,p:Math.random()*6})),
+  far=Array.from({length:9},(_,i)=>({x:i*75+Math.random()*30,h:22+Math.random()*16})),
+  decor=Array.from({length:5},(_,i)=>({x:60+i*130+Math.random()*60,t:Math.floor(Math.random()*3)}));
+for(let i=0;i<14;i++)bumps.push({x:i*45+Math.random()*30,w:2+Math.random()*5,y:4+Math.random()*8});
+function resetGame(full){dino={y:0,vy:0};cacti=[];passed=0;speed=6;if(full){running=true;hitT=0;$('openBtn').classList.add('hidden');}updCount();}
+function updCount(){$('subTxt').textContent='Nhảy qua '+TARGET+' cây thông để nhận quà! (Nhấn Space / mũi tên lên hoặc chạm màn hình để nhảy)';$('count').textContent='Cây thông đã vượt: '+passed+' / '+TARGET;}
+function jump(){if(running&&dino.y===0&&!hitT)dino.vy=10.8;}
+window.addEventListener('keydown',e=>{
+  if((e.code==='Space'||e.key===' '||e.code==='ArrowUp'||e.key==='ArrowUp')&&$('s1').classList.contains('on')){e.preventDefault();jump();}
+});
+$('s1').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;window.focus();jump();});
+addEventListener('pointerdown',()=>window.focus());window.focus();
+
+function step(){
+  tick++;
+  if(hitT>0){hitT--;if(!hitT){cacti=[];passed=0;dino={y:0,vy:0};speed=6;updCount();}return;}
+  dino.vy-=.6;dino.y+=dino.vy;if(dino.y<=0){dino.y=0;dino.vy=running?0:7;}
+  for(const c of clouds){c.x-=.4;if(c.x<-60)c.x=W+30;}
+  for(const f of flakes){f.y+=f.v;f.x+=Math.sin(tick/25+f.p)*.3-.25;if(f.y>H){f.y=-4;f.x=Math.random()*W;}if(f.x<-4)f.x=W;}
+  if(!running)return;
+  for(const f of far){f.x-=speed*.25;if(f.x<-30)f.x+=W+60;}
+  for(const d of decor){d.x-=speed;if(d.x<-30){d.x+=W+60+Math.random()*140;d.t=Math.floor(Math.random()*3);}}
+  for(const b of bumps){b.x-=speed;if(b.x<-10)b.x+=W+40;}
+  const last=cacti[cacti.length-1];
+  if(!last||(W-(last.x+last.w)>last.gap)){
+    const big=Math.random()<.4,n=1+Math.floor(Math.random()*(big?2:3));
+    cacti.push({x:W,big,n,w:n*(big?25:17),h:big?50:35,gap:220+speed*25+Math.random()*180,ok:false});
+  }
+  for(const c of cacti){
+    c.x-=speed;
+    if(!c.ok&&c.x+c.w<DX){c.ok=true;passed++;updCount();speed=6+Math.min(passed,12)*.25;   /* tốc độ tăng dần nhưng dừng ở cây thứ 12 để không quá khó */
+      if(passed>=TARGET){running=false;dino.vy=7;$('openBtn').classList.remove('hidden');warm();}}
+    const a1=DX+8,a2=DX+40,b1=G-dino.y-44,b2=G-dino.y-4;
+    if(a2>c.x+3&&a1<c.x+c.w-3&&b2>G-c.h+3&&b1<G){hitT=60;}
+  }
+  cacti=cacti.filter(c=>c.x>-80);
+}
+function drawDino(x,y){
+  cx.fillStyle=INK;const S=2;
+  BODY.forEach((row,r)=>{for(let c=0;c<row.length;c++)if(row[c]==='#')cx.fillRect(x+c*S,y+r*S,S,S);});
+  const air=dino.y>0||!running&&dino.y>0,f=Math.floor(tick/5)%2;
+  const lh=(air||hitT)?10:(f?10:4),rh=(air||hitT)?10:(f?4:10);
+  cx.fillRect(x+10,y+38,6,lh);cx.fillRect(x+18,y+38,6,rh);
+  if(lh===10)cx.fillRect(x+10,y+46,9,2);
+  if(rh===10)cx.fillRect(x+18,y+46,9,2);
+  // mũ ông già Noel
+  cx.fillStyle='#e63946';cx.fillRect(x+23,y-7,14,7);cx.fillRect(x+26,y-11,9,4);cx.fillRect(x+33,y-10,6,3);cx.fillRect(x+38,y-8,3,6);
+  cx.fillStyle='#ffffff';cx.fillRect(x+20,y-2,22,4);cx.fillRect(x+39,y-6,5,5);
+}
+function drawCactus(c){   // vẽ cây thông (giữ tên hàm cũ, kích thước va chạm không đổi)
+  const tw=c.big?25:17,th=c.h,tiers=c.big?5:4,fh=th-5,tierH=fh/tiers;
+  for(let i=0;i<c.n;i++){
+    const cxm=c.x+i*tw+tw/2,top=G-th;
+    cx.fillStyle='#7a4e2a';cx.fillRect(cxm-2,G-5,4,5);
+    for(let t=0;t<tiers;t++){
+      const y0=top+t*tierH*.86,wb=tw*(.45+.55*(t+1)/tiers),rows=Math.ceil(tierH*1.2);
+      for(let r=0;r<rows;r+=2){
+        const w=Math.max(2,wb*(.3+.7*r/rows));
+        cx.fillStyle=r<rows*.42?'#f4f9ff':(r<rows*.75?'#2f8f5b':'#1f6b45');
+        cx.fillRect(cxm-w/2,y0+r,w,2);
+      }
+    }
+    cx.fillStyle='#ffd166';cx.fillRect(cxm-1,top-3,3,3);   // sao nhỏ trên ngọn
+    cx.fillStyle='#e63946';cx.fillRect(cxm-3,top+tierH*1.6,2,2);cx.fillStyle='#ffd166';cx.fillRect(cxm+2,top+tierH*2.7,2,2);
+  }
+}
+function draw(){
+  // bầu trời đêm
+  const gr=cx.createLinearGradient(0,0,0,G);gr.addColorStop(0,'#0c1d40');gr.addColorStop(1,'#2d5f92');cx.fillStyle=gr;cx.fillRect(0,0,W,H);
+  stars.forEach(a=>{cx.globalAlpha=.35+.65*Math.abs(Math.sin(tick/28+a.p));cx.fillStyle='#fff';cx.fillRect(a.x,a.y,a.s,a.s);});cx.globalAlpha=1;
+  // trăng
+  cx.fillStyle='#fff3c9';cx.beginPath();cx.arc(528,40,17,0,6.3);cx.fill();cx.fillStyle='#162f57';cx.beginPath();cx.arc(536,35,15,0,6.3);cx.fill();
+  cx.fillStyle='#3d6a9c';for(const c of clouds){cx.globalAlpha=.55;cx.fillRect(c.x,c.y,46,8);cx.fillRect(c.x+8,c.y-6,26,8);cx.fillRect(c.x+30,c.y-3,16,6);}cx.globalAlpha=1;
+  // đồi tuyết và rừng thông xa
+  cx.fillStyle='#8fb2d6';cx.beginPath();cx.moveTo(0,G);for(let x=0;x<=W;x+=20)cx.lineTo(x,G-12-8*Math.sin(x*.025+1)-5*Math.sin(x*.07));cx.lineTo(W,G);cx.fill();
+  for(const f of far){cx.fillStyle='#1d4f5e';cx.beginPath();cx.moveTo(f.x,G-12-f.h);cx.lineTo(f.x-8,G-10);cx.lineTo(f.x+8,G-10);cx.fill();cx.fillStyle='#e8f1fb';cx.beginPath();cx.moveTo(f.x,G-12-f.h);cx.lineTo(f.x-3,G-12-f.h+7);cx.lineTo(f.x+3,G-12-f.h+7);cx.fill();}
+  // mặt đất tuyết
+  cx.fillStyle='#f4f8ff';cx.fillRect(0,G,W,H-G);cx.fillStyle='#c4d8ef';cx.fillRect(0,G,W,2);
+  cx.fillStyle='#bfd3ec';for(const b of bumps)cx.fillRect(b.x,G+b.y,b.w,2);
+  // vật trang trí ven đường: gậy kẹo, người tuyết nhỏ, hộp quà
+  for(const d of decor){const x=d.x;
+    if(d.t===0){for(let k=0;k<14;k+=2){cx.fillStyle=(k/2)%2?'#ffffff':'#e63946';cx.fillRect(x,G-k-2,3,2);}cx.fillStyle='#e63946';cx.fillRect(x,G-18,6,2);cx.fillRect(x+4,G-16,2,3);}
+    else if(d.t===1){cx.fillStyle='#ffffff';cx.beginPath();cx.arc(x,G-5,6,0,6.3);cx.fill();cx.beginPath();cx.arc(x,G-14,4.5,0,6.3);cx.fill();cx.fillStyle='#222';cx.fillRect(x-1,G-15,1,1);cx.fillRect(x+2,G-15,1,1);cx.fillStyle='#ff8c1a';cx.fillRect(x+3,G-13,3,1);cx.fillStyle='#e63946';cx.fillRect(x-4,G-10,8,2);}
+    else{cx.fillStyle='#d62839';cx.fillRect(x,G-10,11,10);cx.fillStyle='#ffd166';cx.fillRect(x+4,G-10,3,10);cx.fillRect(x,G-6,11,2);cx.fillRect(x+2,G-12,3,2);cx.fillRect(x+6,G-12,3,2);}
+  }
+  cacti.forEach(drawCactus);
+  drawDino(DX,G-dino.y-48);
+  // dây đèn nhấp nháy trên cùng
+  const cols=['#ff4d4d','#ffd166','#5ee27a','#59b8ff'];
+  for(let k=0;k<6;k++){const x0=k*100;cx.strokeStyle='#0a1530';cx.lineWidth=1.2;cx.beginPath();
+    for(let u=0;u<=100;u+=5){const y=5+9*Math.sin(Math.PI*u/100);u?cx.lineTo(x0+u,y):cx.moveTo(x0+u,y);}cx.stroke();
+    for(let i=0;i<5;i++){const u=10+i*20,y=5+9*Math.sin(Math.PI*u/100),on=.55+.45*Math.sin(tick/9+i*1.7+k);
+      cx.globalAlpha=.25*on;cx.fillStyle=cols[(i+k)%4];cx.fillRect(x0+u-5,y-3,10,12);cx.globalAlpha=.4+.6*on;cx.fillRect(x0+u-2,y+1,4,6);cx.globalAlpha=1;}}
+  // tuyết rơi
+  cx.fillStyle='#fff';for(const f of flakes){cx.globalAlpha=.55+.4*Math.sin(f.p+tick/20);cx.fillRect(f.x,f.y,f.s,f.s);}cx.globalAlpha=1;
+  cx.fillStyle=INK;cx.textAlign='center';
+  if(hitT){cx.font='bold 20px "Courier New",monospace';cx.fillText('G A M E   O V E R',W/2,70);}
+  if(!running){cx.font='bold 18px "Courier New",monospace';cx.fillText('Bạn đã vượt '+TARGET+' cây thông!',W/2,70);}
+}
+let acc=0,prev=performance.now();
+resetGame(true);
+(function loop(now){acc+=Math.min(now-prev,100);prev=now;
+  while(acc>=1000/60){if($('s1').classList.contains('on'))step();acc-=1000/60;}
+  if($('s1').classList.contains('on'))draw();
+  requestAnimationFrame(loop);})(prev);
+
+/* ---------- Giai đoạn 2: Hộp quà 3D ---------- */
+let T=null;
+// dựng sẵn cảnh 3D (nặng) ngay khi đã thắng, để lúc bấm "Mở quà" không phải chờ
+function warm(){if(!T)setTimeout(()=>{if(!T)initThree();},60);}
+$('openBtn').onclick=()=>{$('s1').classList.remove('on');$('s2').classList.add('on');if(!T)initThree();else T.resetBox();};
+$('again').onclick=()=>{$('letterWrap').classList.remove('on');$('s2').classList.remove('on');$('s1').classList.add('on');resetGame(true);};
+$('viewBox').onclick=()=>$('letterWrap').classList.remove('on');
+$('letterWrap').onclick=e=>{if(e.target===$('letterWrap'))$('letterWrap').classList.remove('on');};
+
+function initThree(){
+  const host=$('three'),R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;host.appendChild(R.domElement);
+  const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,400);
+  S.add(new THREE.HemisphereLight(0xdfe8ff,0x7a86a8,1.2));
+  const dl=new THREE.DirectionalLight(0xffffff,.75);dl.position.set(6,12,9);S.add(dl);
+  const M=(c,r=.6)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:r});
+  const mk=(g,c,x=0,y=0,z=0,p)=>{const m=new THREE.Mesh(g,M(c));m.position.set(x,y,z);p&&p.add(m);return m;};
+  const sph=(r,c,x,y,z,p)=>mk(new THREE.SphereGeometry(r,20,16),c,x,y,z,p);
+  const box=(w,h,d,c,x,y,z,p)=>mk(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);
+  const pivot=new THREE.Group();S.add(pivot);const root=new THREE.Group();pivot.add(root);
+  const hot=[];                       // các vật chạm được: hộp quà + người tuyết
+  let sd=5;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+
+  // Giải mã mô hình GLB nhúng sẵn
+  function parse(name,done){
+    const fail=(e,where)=>{console.error(name,where||'',e);setHint('Lỗi mô hình "'+name+'" ('+(where||'tải file')+'): '+((e&&e.message)||e)+'. Mở console (F12) để xem chi tiết');};
+    prefetch(name).then(buf=>{
+      const bitmap=window.createImageBitmap;window.createImageBitmap=undefined;   // nạp ảnh bằng <img>
+      new THREE.GLTFLoader().parse(buf,'',g=>{try{done(g.scene);}catch(e){fail(e,'xử lý mô hình');}},e=>fail(e,'đọc file glb ('+buf.byteLength+' byte)'));
+      window.createImageBitmap=bitmap;
+    }).catch(e=>fail(e,'tải file'));
+  }
+  // Quả cầu tuyết: đưa tâm quả cầu về gốc toạ độ, đường kính ≈ 18 đơn vị
+  parse('globe',o=>{
+    let gl=null;const snow=[],roofs=[];
+    o.traverse(m=>{if(!m.isMesh)return;const n=m.material.name;
+      if(['clouds','particle_base','mountain','furtree','furtree2','furtrree_base','wood'].includes(n))m.visible=false;   // bỏ núi và cây thông cũ
+      if(n==='snow')snow.push(m);
+      if(n==='roof')roofs.push(m);
+      // nhà nổi bật hơn: tường gạch đỏ, mái nâu, cửa gỗ sẫm
+      const hc={house3:0xb8433a,house2:0xb8433a,roof:0x6a4326,door3:0x4a2c18,door:0x4a2c18}[n];
+      if(hc!==undefined){m.material=m.material.clone();m.material.color.setHex(hc).convertSRGBToLinear();}
+      if(n==='glass'){gl=m;m.material.transparent=true;m.material.depthWrite=false;m.renderOrder=10;}});
+    o.updateMatrixWorld(true);
+    snow.forEach(stripSnow);
+    roofs.forEach(m=>snowCap(m,o));
+    const b=new THREE.Box3().setFromObject(gl),c=b.getCenter(new THREE.Vector3()),k=18/(b.max.x-b.min.x);
+    const w=new THREE.Group();w.add(o);w.scale.setScalar(k);w.position.copy(c).multiplyScalar(-k);root.add(w);
+    root.updateMatrixWorld(true);scatter(w);
+    setHint('Kéo để xoay 360° · Chạm vào hộp quà hoặc người tuyết để nhận lời chúc 🎁');
+  });
+  // Phủ tuyết lên mái: sao chép các mặt mái hướng lên, đẩy nhẹ ra ngoài và tô trắng
+  function snowCap(m,o){
+    const g=m.geometry,pa=g.attributes.position,ix=g.index?g.index.array:null,T=ix?ix.length:pa.count,A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),N=new THREE.Vector3(),pos=[];
+    for(let t=0;t<T;t+=3){A.fromBufferAttribute(pa,ix?ix[t]:t).applyMatrix4(m.matrixWorld);B.fromBufferAttribute(pa,ix?ix[t+1]:t+1).applyMatrix4(m.matrixWorld);C.fromBufferAttribute(pa,ix?ix[t+2]:t+2).applyMatrix4(m.matrixWorld);
+      N.crossVectors(B.clone().sub(A),C.clone().sub(A)).normalize();if(N.y<0){N.negate();}if(N.y<.35)continue;
+      [A,B,C].forEach(v=>pos.push(v.x+N.x*22,v.y+N.y*22+8,v.z+N.z*22));}
+    const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.computeVertexNormals();
+    const sm=new THREE.MeshStandardMaterial({color:0xf6f9ff,roughness:1,side:THREE.DoubleSide,emissive:new THREE.Color(0x1d2a44)});
+    o.add(new THREE.Mesh(sg,sm));
+  }
+  // Gỡ các khối tuyết rời (tuyết phủ đỉnh núi, tuyết trên cành cây): chỉ giữ nền tuyết, đụn tuyết và người tuyết nhỏ
+  function stripSnow(m){
+    const g=m.geometry,pa=g.attributes.position,n=pa.count,ix=g.index.array,tv=new THREE.Vector3(),id=new Map(),key=new Int32Array(n),pos=[];
+    for(let i=0;i<n;i++){tv.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld);const q=Math.round(tv.x/2)+','+Math.round(tv.y/2)+','+Math.round(tv.z/2);let j=id.get(q);if(j===undefined){j=pos.length;id.set(q,j);pos.push([tv.x,tv.z,tv.y]);}key[i]=j;}
+    const par=pos.map((_,i)=>i),fd=a=>{while(par[a]!==a){par[a]=par[par[a]];a=par[a];}return a;};
+    for(let t=0;t<ix.length;t+=3){const a=key[ix[t]],b=key[ix[t+1]],c=key[ix[t+2]];par[fd(a)]=fd(b);par[fd(b)]=fd(c);}
+    const B=new Map();pos.forEach((p,i)=>{const r=fd(i),q=B.get(r)||{x0:1e9,x1:-1e9,z0:1e9,z1:-1e9,y0:1e9,y1:-1e9};q.y0=Math.min(q.y0,p[2]);q.y1=Math.max(q.y1,p[2]);q.x0=Math.min(q.x0,p[0]);q.x1=Math.max(q.x1,p[0]);q.z0=Math.min(q.z0,p[1]);q.z1=Math.max(q.z1,p[1]);B.set(r,q);});
+    const keep=r=>{const q=B.get(r),w=Math.max(q.x1-q.x0,q.z1-q.z0);return !((w>250&&w<3000)||(q.y1-q.y0>60&&q.y0>2000));};
+    const out=[];for(let t=0;t<ix.length;t+=3)if(keep(fd(key[ix[t]])))out.push(ix[t],ix[t+1],ix[t+2]);
+    g.setIndex(new THREE.BufferAttribute(Uint32Array.from(out),1));
+  }
+  // Trồng cây Giáng sinh, rải hộp quà và người tuyết lên mặt tuyết trống.
+  // Để nhanh: lập bản đồ ô bị chiếm (nhà, nước, cột đèn...) MỘT lần, sau đó chỉ bắn tia vào mặt tuyết.
+  function scatter(w){
+    const sy=root.rotation.y,sx=pivot.rotation.x;root.rotation.y=0;pivot.rotation.x=0;root.updateMatrixWorld(true);
+    const rc=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),pts=[],snowM=[];
+    const R=8.4,CS=.25,N=Math.ceil(2*R/CS),blocked=new Uint8Array(N*N),A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),SKIP=['glass','base','merry_xmas'];
+    w.traverse(m=>{if(m.isMesh&&m.visible&&m.material.name==='snow')snowM.push(m);});
+    // cao độ mặt đất: khoảng 5%-95% của các đỉnh tuyết trong bán kính 7 quanh tâm (nền không hoàn toàn phẳng)
+    const hy=[];snowM.forEach(m=>{const pa=m.geometry.attributes.position,ix=m.geometry.index.array;for(let q=0;q<ix.length;q+=3){A.fromBufferAttribute(pa,ix[q]).applyMatrix4(m.matrixWorld);if(Math.hypot(A.x,A.z)<7)hy.push(A.y);}});   // chỉ tính các đỉnh còn được vẽ
+    hy.sort((p,q)=>p-q);const gLo=hy.length?hy[Math.floor(hy.length*.35)]:-3.2,gHi=hy.length?hy[Math.floor(hy.length*.9)]:-3.0;
+    w.traverse(m=>{if(!m.isMesh||!m.visible)return;const n=m.material.name;if(SKIP.includes(n))return;
+      const isSnow=n==='snow',g=m.geometry,pa=g.attributes.position,ix=g.index?g.index.array:null,T=ix?ix.length:pa.count;
+      for(let t=0;t<T;t+=3){
+        A.fromBufferAttribute(pa,ix?ix[t]:t).applyMatrix4(m.matrixWorld);B.fromBufferAttribute(pa,ix?ix[t+1]:t+1).applyMatrix4(m.matrixWorld);C.fromBufferAttribute(pa,ix?ix[t+2]:t+2).applyMatrix4(m.matrixWorld);
+        const lo=Math.min(A.y,B.y,C.y),hi=Math.max(A.y,B.y,C.y);
+        if(isSnow)continue;                        // nền tuyết và đụn là chỗ được phép
+        if(hi<gLo-.3||lo>gHi+2.3)continue;         // bỏ phần nằm dưới đất hoặc treo cao (dây cờ...)
+        const x0=Math.max(0,Math.floor((Math.min(A.x,B.x,C.x)+R)/CS)),x1=Math.min(N-1,Math.floor((Math.max(A.x,B.x,C.x)+R)/CS)),z0=Math.max(0,Math.floor((Math.min(A.z,B.z,C.z)+R)/CS)),z1=Math.min(N-1,Math.floor((Math.max(A.z,B.z,C.z)+R)/CS));
+        // chỉ đánh dấu các ô thật sự nằm trong tam giác (cộng một biên nhỏ), không đánh dấu cả hình chữ nhật bao quanh
+        const ar=(B.x-A.x)*(C.z-A.z)-(B.z-A.z)*(C.x-A.x),sg=ar<0?-1:1,mar=CS*.6;
+        const e=(P,Q,x,z)=>sg*((Q.x-P.x)*(z-P.z)-(Q.z-P.z)*(x-P.x))/(Math.hypot(Q.x-P.x,Q.z-P.z)||1e-6);
+        for(let i=x0;i<=x1;i++){const px=(i+.5)*CS-R;for(let k=z0;k<=z1;k++){const pz=(k+.5)*CS-R;
+          if(e(A,B,px,pz)>=-mar&&e(B,C,px,pz)>=-mar&&e(C,A,px,pz)>=-mar)blocked[i*N+k]=1;}}}});
+    const cell=(x,z)=>{const i=Math.floor((x+R)/CS),k=Math.floor((z+R)/CS);return i<0||k<0||i>=N||k>=N?1:blocked[i*N+k];};
+    const clear=(x,z,r)=>{const c=Math.ceil(r/CS);for(let i=-c;i<=c;i++)for(let k=-c;k<=c;k++)if(Math.hypot(i,k)*CS<=r&&cell(x+i*CS,z+k*CS))return false;return true;};
+    const ground=(x,z,r=.5)=>{if(!clear(x,z,r))return null;rc.set(new THREE.Vector3(x,40,z),down);
+      const h=rc.intersectObjects(snowM,false)[0];if(!h||!h.face)return null;
+      return h.face.normal.clone().transformDirection(h.object.matrixWorld).y<.92?null:h.point;};
+    const onSnow=(x,z)=>{if(cell(x,z))return false;rc.set(new THREE.Vector3(x,40,z),down);return rc.intersectObjects(snowM,false).length>0;};
+    // cây: một cây lớn chỗ ngọn núi cũ + các cây nhỏ quanh rìa (chừa phía trước cho chữ Merry Christmas)
+    const trees=[];
+    // chân cây (kèm các hộp quà dưới gốc) phải nằm trọn trên mặt tuyết: kiểm tra 8 điểm quanh gốc, nếu chờm ra ngoài thì lùi vào trong
+    const fits=(x,z,h)=>{const fr=h*.36;if(!clear(x,z,.8))return false;for(let i=0;i<8;i++){const a=i*Math.PI/4;if(!onSnow(x+Math.cos(a)*fr,z+Math.sin(a)*fr))return false;}return true;};
+    const plant=(x,z,h,minD)=>{for(let t=0;t<26;t++){const sh=1-t*.03,px=x*sh+(t?(rnd()-.5)*1.4:0),pz=z*sh+(t?(rnd()-.5)*1.4:0),p=ground(px,pz,.8);
+      if(p&&fits(px,pz,h)&&!pts.some(q=>q.d.distanceTo(p)<(q.r+minD)*.6)){pts.push({d:p,r:minD});trees.push({p,h});return;}}};
+    plant(4,-3.5,6,3);plant(-3,-3.5,5,2.6);
+    [160,175,190,205,220,235,250,265,280,295,310,325,340,355,10,25,40,150,170].forEach((a,i)=>{const r=5.2+rnd()*1.3,A2=a*Math.PI/180;plant(Math.cos(A2)*r,Math.sin(A2)*r,3.4+rnd()*1,1.6);});
+    parse('tree',t=>{
+      let gnd=null;t.traverse(m=>{if(m.isMesh&&m.name==='ground'){m.visible=false;gnd=m;}});
+      const b=new THREE.Box3();t.traverse(m=>{if(m.isMesh&&m.visible)b.expandByObject(m);});
+      const tw=new THREE.Group();t.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);tw.add(t);
+      trees.forEach(({p,h})=>{const c=tw.clone(true),g=new THREE.Group();g.add(c);g.scale.setScalar(h/(b.max.y-b.min.y));g.position.copy(p);g.rotation.y=rnd()*6.28;root.add(g);});
+    });
+    let tries=0;
+    const spots=(n,minD,r)=>{const out=[];while(out.length<n&&tries++<3000){
+      const a=rnd()*6.283,rr=Math.sqrt(rnd())*7.2,p=ground(Math.cos(a)*rr,Math.sin(a)*rr,r);if(!p)continue;
+      if(pts.some(q=>q.d.distanceTo(p)<q.r*.6+minD*.5))continue;pts.push({d:p,r:minD});out.push(p);}return out;};
+    const gp=spots(8,2.4,.55),sp=spots(5,2.4,.5);
+    root.rotation.y=sy;pivot.rotation.x=sx;root.updateMatrixWorld(true);
+    parse('gift',g=>{const tints=[0xffffff,0xffb0b0,0xb0d0ff,0xbfffb0,0xffe08a];
+      const gw=new THREE.Group();gw.add(g);const b=new THREE.Box3().setFromObject(g);g.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);gw.scale.setScalar(1.5/(b.max.y-b.min.y));
+      gp.forEach((p,i)=>{const c=gw.clone(true);c.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.color.setHex(tints[i%5]).convertSRGBToLinear();}});
+        const h=new THREE.Group();h.add(c);h.position.copy(p);h.rotation.y=rnd()*6.28;h.userData={kind:'gift',base:.8+rnd()*.4};h.scale.setScalar(h.userData.base);root.add(h);hot.push(h);});});
+    sp.forEach(p=>{const h=new THREE.Group(),sn=new THREE.Group();h.add(sn);buildSnowman(sn);h.position.copy(p);h.rotation.y=rnd()*6.28;h.userData={kind:'snow',base:.8+rnd()*.25};h.scale.setScalar(h.userData.base);root.add(h);hot.push(h);});
+  }
+  function buildSnowman(sn){
+    sph(.6,0xffffff,0,.6,0,sn);sph(.45,0xffffff,0,1.45,0,sn);sph(.32,0xffffff,0,2.1,0,sn);
+    mk(new THREE.ConeGeometry(.07,.4,10),0xff8c1a,0,2.08,.38,sn).rotation.x=Math.PI/2;
+    sph(.04,0x111111,-.12,2.18,.28,sn);sph(.04,0x111111,.12,2.18,.28,sn);
+    mk(new THREE.CylinderGeometry(.22,.22,.3,14),0x222222,0,2.48,0,sn);mk(new THREE.CylinderGeometry(.38,.38,.05,14),0x222222,0,2.32,0,sn);
+    [0,1].forEach(i=>sph(.05,0x111111,0,1.6-i*.3,.43,sn));box(.9,.12,.12,0xd62839,0,1.78,0,sn);
+  }
+  // Tuyết rơi 3D bên trong và quanh quả cầu
+  const NF=900,fp=new Float32Array(NF*3),fv=new Float32Array(NF);
+  for(let i=0;i<NF;i++){fp[i*3]=(rnd()-.5)*22;fp[i*3+1]=rnd()*20-10;fp[i*3+2]=(rnd()-.5)*22;fv[i]=.5+rnd()*.9;}
+  const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fp,3));
+  S.add(new THREE.Points(fg,new THREE.PointsMaterial({color:0xffffff,size:.14,transparent:true,opacity:.9,depthWrite:false})));
+  // Sao và trăng phía xa
+  {const st=new Float32Array(500*3);for(let i=0;i<500;i++){const a=rnd()*6.283,e=(rnd()-.5)*2.2,r=120;st[i*3]=Math.cos(a)*Math.cos(e)*r;st[i*3+1]=Math.sin(e)*r;st[i*3+2]=-Math.abs(Math.sin(a))*Math.cos(e)*r-20;}
+   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(st,3));
+   S.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.1,transparent:true,opacity:.85})));
+   const mo=new THREE.Mesh(new THREE.SphereGeometry(6,24,16),new THREE.MeshBasicMaterial({color:0xfff6d8}));mo.position.set(-40,32,-110);S.add(mo);
+   const gl2=new THREE.Mesh(new THREE.SphereGeometry(10.5,24,16),new THREE.MeshBasicMaterial({color:0xfff0c0,transparent:true,opacity:.16,depthWrite:false}));gl2.position.copy(mo.position);S.add(gl2);}
+
+  // Cực quang: các dải sáng xanh lục - tím uốn lượn phía sau quả cầu
+  const auroras=[];
+  [[14,-100,0,[.1,1,.55],[.5,.3,1],1],[28,-115,2.4,[.2,.9,.9],[.8,.25,.9],.8],[3,-90,4.7,[.3,1,.4],[.2,.6,1],.7]].forEach(([y,z,ph,c1,c2,amp])=>{
+    const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false,
+      uniforms:{t:{value:0},ph:{value:ph},c1:{value:new THREE.Vector3(...c1)},c2:{value:new THREE.Vector3(...c2)},amp:{value:amp}},
+      vertexShader:`uniform float t;uniform float ph;varying vec2 vUv;void main(){vUv=uv;vec3 p=position;
+        p.y+=sin(p.x*.045+t*.25+ph)*5.+sin(p.x*.11-t*.18+ph*2.)*2.2;p.z+=sin(p.x*.03+ph)*14.;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+      fragmentShader:`uniform float t;uniform float ph;uniform vec3 c1;uniform vec3 c2;uniform float amp;varying vec2 vUv;
+        void main(){float x=vUv.x;
+          float rays=sin(x*70.+sin(x*9.+t*.4+ph)*3.5)*.5+.5;rays=rays*rays*.65+.35;
+          float v=pow(1.-vUv.y,1.7)*smoothstep(0.,.07,vUv.y);
+          float sh=.75+.25*sin(t*.9+x*14.+ph);
+          float edge=smoothstep(0.,.18,x)*(1.-smoothstep(.82,1.,x));
+          vec3 col=mix(c1,c2,smoothstep(.15,.95,vUv.y));
+          gl_FragColor=vec4(col*1.2,v*rays*sh*edge*amp*.62);}`});
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(260,46,160,1),mat);m.position.set(0,y,z);m.renderOrder=-5;S.add(m);auroras.push(mat);});
+
+  function size(){const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;R.setSize(w,h);cam.aspect=w/h;
+    const p=w/h<.8;cam.position.set(0,p?9:7,p?36:25);cam.lookAt(0,0,0);cam.updateProjectionMatrix();}
+  addEventListener('resize',size);size();
+
+  let ry=.6,rx=0,vy=.002,down=false,moved=0,lx=0,ly=0,lt=0;
+  const el=R.domElement,ray=new THREE.Raycaster();
+  el.addEventListener('pointerdown',e=>{down=true;moved=0;lx=e.clientX;ly=e.clientY;vy=0;el.setPointerCapture(e.pointerId);el.style.cursor='grabbing';});
+  el.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-lx;moved+=Math.abs(dx)+Math.abs(e.clientY-ly);lx=e.clientX;rx+=(e.clientY-ly)*.01;ly=e.clientY;ry+=dx*.01;vy=dx*.0006;});
+  el.addEventListener('pointerup',e=>{down=false;el.style.cursor='grab';
+    if(moved<6){const r=el.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),cam);
+      let best=null,bd=1e9;hot.forEach(g=>{const h=ray.intersectObject(g,true)[0];if(h&&h.distance<bd){bd=h.distance;best=g;}});
+      if(best){best.userData.b=1;wish(best.userData.kind);}}});
+  const WISH={
+    gift:['Hộp quà 🎁',['Chúc bạn mở ra thật nhiều bất ngờ dễ thương trong mùa Giáng sinh này.','Món quà đẹp nhất mình muốn gửi bạn là sức khỏe, bình an và những người thương luôn ở bên.','Chúc mọi điều bạn mong đợi trong năm mới đều được gói ghém và trao tận tay.','Mong mỗi ngày của bạn đều như đang mở một món quà: vui, ấm và đầy hy vọng.','Chúc bạn một mùa đông thật ấm, một trái tim thật nhẹ và nụ cười không bao giờ tắt.','Chúc bạn năm mới tới thật nhiều may mắn, mọi ước mơ đều thành hiện thực.']],
+    snow:['Người tuyết ⛄',['Ngoài trời có lạnh đến đâu, mình vẫn chúc bạn một trái tim thật ấm áp.','Chúc bạn mùa đông này nhẹ nhàng, an yên như những bông tuyết đầu mùa.','Chúc bạn luôn mỉm cười thật tươi, vì nụ cười của bạn làm cả mùa đông ấm lên.','Chúc bạn có những bữa cơm ấm, giấc ngủ ngon và thật nhiều tiếng cười bên gia đình.','Chúc bạn Giáng sinh an lành, năm mới thật nhiều niềm vui và thành công.','Gửi bạn một cái ôm tuyết thật chặt: mong bạn luôn được yêu thương và bình an.']]};
+  const last={};
+  function wish(k){const [t,a]=WISH[k];let i;do{i=Math.floor(Math.random()*a.length);}while(a.length>1&&i===last[k]);last[k]=i;
+    $('wishTitle').textContent=t+' gửi bạn';$('wishText').textContent=a[i];$('letterWrap').classList.add('on');window.Music&&Music.chime();}
+  T={resetBox(){rx=0;ry=.6;vy=.002;}};
+  function anim(now){requestAnimationFrame(anim);if(!$('s2').classList.contains('on'))return;
+    const dt=Math.min((now-lt)/1000,.05);lt=now;
+    if(!down){ry+=vy;vy+=(.002-vy)*.03;}
+    root.rotation.y=ry;pivot.rotation.x=rx;
+    hot.forEach(g=>{const b=g.userData.b=Math.max((g.userData.b||0)-dt*2.2,0),k=Math.sin(b*Math.PI);g.scale.setScalar(g.userData.base*(1+k*.22));g.children[0].position.y=k*.6;});
+    for(let i=0;i<NF;i++){let y=fp[i*3+1]-fv[i]*dt*2;if(y<-10)y+=20;fp[i*3+1]=y;fp[i*3]+=Math.sin(now/1200+i)*dt*.25;}
+    fg.attributes.position.needsUpdate=true;
+    auroras.forEach(a=>a.uniforms.t.value=now/1000);
+    R.render(S,cam);}
+  requestAnimationFrame(anim);
+}
+</script>
+<script>
+/* ===== Nhạc Giáng sinh: tổng hợp bằng Web Audio (kiểu hộp nhạc), không cần file âm thanh ===== */
+const Music=(()=>{
+  let ac=null,master,wet,timer=null,muted=false,si=0,ni=0,nextT=0,btn=null;
+  try{muted=localStorage.getItem('qct_muted')==='1';}catch(e){}
+  const SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  const hz=n=>{const m=n.match(/^([A-G])(#?)(\d)$/);return 440*Math.pow(2,(12*(+m[3]+1)+SEMI[m[1]]+(m[2]?1:0)-69)/12);};
+  // [nốt, số phách]; null = nghỉ
+  const songs=[
+    {bpm:130,notes:[ // Jingle Bells
+      ['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
+      ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2],
+      ['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
+      ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['G5',1],['G5',1],['F5',1],['D5',1],['C5',4]]},
+    {bpm:124,notes:[ // We Wish You a Merry Christmas
+      ['G4',1],['C5',1],['C5',.5],['D5',.5],['C5',.5],['B4',.5],['A4',1],['A4',1],['A4',1],['D5',1],['D5',.5],['E5',.5],['D5',.5],['C5',.5],
+      ['B4',1],['G4',1],['G4',1],['E5',1],['E5',.5],['F5',.5],['E5',.5],['D5',.5],['C5',1],['A4',1],['G4',.5],['G4',.5],['A4',1],['D5',1],['B4',1],['C5',3],
+      ['G4',1],['C5',1],['C5',.5],['D5',.5],['C5',.5],['B4',.5],['A4',1],['A4',1],['A4',1],['D5',1],['D5',.5],['E5',.5],['D5',.5],['C5',.5],
+      ['B4',1],['G4',1],['G4',1],['E5',1],['E5',.5],['F5',.5],['E5',.5],['D5',.5],['C5',1],['A4',1],['G4',.5],['G4',.5],['A4',1],['D5',1],['B4',1],['C5',3]]},
+    {bpm:80,notes:[ // Silent Night
+      ['G4',1.5],['A4',.5],['G4',1],['E4',3],['G4',1.5],['A4',.5],['G4',1],['E4',3],['D5',2],['D5',1],['B4',3],['C5',2],['C5',1],['G4',3],
+      ['A4',2],['A4',1],['C5',1.5],['B4',.5],['A4',1],['G4',1.5],['A4',.5],['G4',1],['E4',3],['A4',2],['A4',1],['C5',1.5],['B4',.5],['A4',1],
+      ['G4',1.5],['A4',.5],['G4',1],['E4',3],['D5',2],['D5',1],['F5',1.5],['D5',.5],['B4',1],['C5',3],['E5',3],['C5',1],['G4',1],['E4',1],
+      ['G4',1.5],['F4',.5],['D4',1],['C4',4]]}
+  ];
+  function bell(f,t,d,v=.2){   // một nốt kiểu chuông / hộp nhạc
+    const o1=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain();
+    o1.type='triangle';o2.type='sine';o1.frequency.value=f;o2.frequency.value=f*2.004;g2.gain.value=.22;
+    o1.connect(g);o2.connect(g2);g2.connect(g);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+Math.min(d*1.5+.6,3));
+    g.connect(master);g.connect(wet);o1.start(t);o2.start(t);o1.stop(t+3.2);o2.stop(t+3.2);
+  }
+  function tick(){
+    if(!ac||ac.state!=='running')return;
+    while(nextT<ac.currentTime+.35){
+      const s=songs[si],[p,d]=s.notes[ni],beat=60/s.bpm;
+      if(p)bell(hz(p),nextT,d*beat,p==='C4'||p==='D4'||p==='E4'?.24:.2);
+      nextT+=d*beat;ni++;
+      if(ni>=s.notes.length){ni=0;si=(si+1)%songs.length;nextT+=beat*2;}   // hết bài thì sang bài kế, lặp vô hạn
+    }
+  }
+  function start(){
+    if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+    ac=new A();master=ac.createGain();master.gain.value=.42;master.connect(ac.destination);
+    const dl=ac.createDelay(1),fb=ac.createGain(),lp=ac.createBiquadFilter();dl.delayTime.value=.3;fb.gain.value=.34;lp.type='lowpass';lp.frequency.value=2600;
+    wet=ac.createGain();wet.gain.value=.5;wet.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(master);   // tiếng vọng nhẹ
+    nextT=ac.currentTime+.25;timer=setInterval(tick,100);
+    if(muted)ac.suspend();
+  }
+  function paint(){if(btn){btn.textContent=muted?'🔇':'🔊';btn.title=muted?'Bật nhạc':'Tắt nhạc';btn.setAttribute('aria-label',btn.title);}}
+  function setMuted(m){muted=m;try{localStorage.setItem('qct_muted',m?'1':'0');}catch(e){}paint();
+    if(!ac){if(!m)start();}
+    if(ac){if(m)ac.suspend();else{ac.resume();nextT=Math.max(nextT,ac.currentTime+.2);}}}
+  // trình duyệt chỉ cho phát nhạc sau khi người dùng chạm / bấm phím lần đầu
+  const first=()=>{removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);
+    if(!ac)start();if(ac&&!muted){ac.resume();}};
+  addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
+  document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(!muted){ac.resume();nextT=Math.max(nextT,ac.currentTime+.2);}});
+  function chime(){if(!ac||muted||ac.state!=='running')return;const t=ac.currentTime+.02;['C6','E6','G6','C7'].forEach((n,i)=>bell(hz(n),t+i*.11,.5,.14));}
+  function ui(){
+    const st=document.createElement('style');
+    st.textContent='#musicBtn{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:1000;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,25,55,.55);backdrop-filter:blur(6px);color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0}#musicBtn:hover{background:rgba(10,25,55,.8)}';
+    document.head.appendChild(st);
+    btn=document.createElement('button');btn.id='musicBtn';btn.type='button';
+    btn.addEventListener('click',e=>{e.stopPropagation();setMuted(!muted);});
+    btn.addEventListener('pointerdown',e=>e.stopPropagation());
+    document.body.appendChild(btn);paint();
+  }
+  if(document.body)ui();else addEventListener('DOMContentLoaded',ui);
+  return{chime,debug:()=>({on:!!ac,state:ac&&ac.state,song:si,note:ni,muted})};
+})();
+</script>
+</body>
+</html>
