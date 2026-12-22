@@ -417,7 +417,7 @@ function initThree(){
 /* ===== DANH SÁCH NHẠC MP3 =====
    Ghi đường dẫn các file mp3 của bạn (đặt trong thư mục music/ cạnh index.html). Phát lần lượt từ trên xuống,
    hết bài cuối thì quay lại bài đầu. Để trống [] (hoặc file không tải được) thì dùng nhạc tự tổng hợp bên dưới. */
-const PLAYLIST=['music/1.mp3','music/2.mp3','music/3.mp3'];
+const PLAYLIST=['1.mp3','2.mp3'];
 const Music=(()=>{
   let ac=null,master,wet,timer=null,muted=false,si=0,ni=0,nextT=0,btn=null,au=null,ti=0,fails=0;
   try{muted=localStorage.getItem('qct_muted')==='1';}catch(e){}
