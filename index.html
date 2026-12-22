@@ -113,7 +113,7 @@ const stars=Array.from({length:38},()=>({x:Math.random()*W,y:Math.random()*90,s:
   decor=Array.from({length:5},(_,i)=>({x:60+i*130+Math.random()*60,t:Math.floor(Math.random()*3)}));
 for(let i=0;i<14;i++)bumps.push({x:i*45+Math.random()*30,w:2+Math.random()*5,y:4+Math.random()*8});
 function resetGame(full){dino={y:0,vy:0};cacti=[];passed=0;speed=6;if(full){running=true;hitT=0;$('openBtn').classList.add('hidden');}updCount();}
-function updCount(){$('subTxt').textContent='Nhảy qua '+TARGET+' cây thông để nhận quà! (Nhấn Space / mũi tên lên hoặc chạm màn hình để nhảy)';$('count').textContent='Cây thông đã vượt: '+passed+' / '+TARGET;}
+function updCount(){$('subTxt').textContent='Nhảy qua '+TARGET+' cây thông để nhận quà!';$('count').textContent='Cây thông đã vượt: '+passed+' / '+TARGET;}
 function jump(){if(running&&dino.y===0&&!hitT)dino.vy=10.8;}
 window.addEventListener('keydown',e=>{
   if((e.code==='Space'||e.key===' '||e.code==='ArrowUp'||e.key==='ArrowUp')&&$('s1').classList.contains('on')){e.preventDefault();jump();}
